@@ -1,8 +1,11 @@
 <?php
 
-use Illuminate\Http\Request;
+use App\Http\Controllers\Api\CategoryController;
+use App\Http\Controllers\Api\PageController;
+use App\Http\Controllers\Api\PostController;
 use Illuminate\Support\Facades\Route;
 
-Route::get('/user', function (Request $request) {
-    return $request->user();
-})->middleware('auth:sanctum');
+// Public & CMS CRUD endpoints
+Route::apiResource('categories', CategoryController::class);
+Route::apiResource('posts', PostController::class);
+Route::apiResource('pages', PageController::class);
