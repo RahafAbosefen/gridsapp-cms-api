@@ -3,12 +3,18 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Models\Category;
 use App\Models\Post;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 
 class PostController extends Controller
 {
+    public function categories()
+    {
+        return response()->json(Category::orderBy('id')->get());
+    }
+
     public function index(Request $request)
     {
         $query = Post::with(['user:id,name', 'category:id,name_en,name_ar,slug'])->latest();
@@ -29,7 +35,6 @@ class PostController extends Controller
     public function store(Request $request)
     {
         $validated = $request->validate([
-            'user_id' => 'required|exists:users,id',
             'category_id' => 'nullable|exists:categories,id',
             'title_en' => 'required|string|max:255',
             'title_ar' => 'required|string|max:255',
@@ -42,8 +47,18 @@ class PostController extends Controller
             'status' => 'in:draft,published',
         ]);
 
-        $validated['slug'] = $validated['slug'] ?? Str::slug($validated['title_en']);
-        $validated['published_at'] = ($validated['status'] ?? 'draft') === 'published' ? now() : null;
+        // توليد slug فريدة تلقائياً لتجنب خطأ Duplicate entry
+        $baseSlug = $validated['slug'] ?? Str::slug($validated['title_en']);
+        $slug = $baseSlug;
+        $counter = 1;
+        while (Post::where('slug', $slug)->exists()) {
+            $slug = $baseSlug . '-' . $counter++;
+        }
+
+        $validated['user_id'] = $request->user()->id;
+        $validated['slug'] = $slug;
+        $validated['status'] = $validated['status'] ?? 'published';
+        $validated['published_at'] = $validated['status'] === 'published' ? now() : null;
 
         $post = Post::create($validated);
 
