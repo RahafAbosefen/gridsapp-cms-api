@@ -43,8 +43,8 @@ class PostController extends Controller
             'excerpt_ar' => 'nullable|string',
             'content_en' => 'required|string',
             'content_ar' => 'required|string',
-            'featured_image' => 'nullable|string|max:255',
-            'status' => 'in:draft,published',
+           'featured_image' => 'nullable|image|mimes:jpeg,png,jpg,webp|max:5120',
+            'status' => 'nullable|in:draft,published',
         ]);
 
         // توليد slug فريدة تلقائياً لتجنب خطأ Duplicate entry
@@ -54,7 +54,10 @@ class PostController extends Controller
         while (Post::where('slug', $slug)->exists()) {
             $slug = $baseSlug . '-' . $counter++;
         }
-
+        if ($request->hasFile('featured_image')) {
+            $path = $request->file('featured_image')->store('posts', 'public');
+            $validated['featured_image'] = '/storage/' . $path;
+        }
         $validated['user_id'] = $request->user()->id;
         $validated['slug'] = $slug;
         $validated['status'] = $validated['status'] ?? 'published';
@@ -81,14 +84,17 @@ class PostController extends Controller
             'excerpt_ar' => 'nullable|string',
             'content_en' => 'sometimes|required|string',
             'content_ar' => 'sometimes|required|string',
-            'featured_image' => 'nullable|string|max:255',
+            'featured_image' => 'nullable|image|mimes:jpeg,png,jpg,webp|max:5120',
             'status' => 'in:draft,published',
         ]);
 
         if (isset($validated['status']) && $validated['status'] === 'published' && !$post->published_at) {
             $validated['published_at'] = now();
         }
-
+    if ($request->hasFile('featured_image')) {
+        $path = $request->file('featured_image')->store('posts', 'public');
+        $validated['featured_image'] = '/storage/' . $path;
+    }
         $post->update($validated);
 
         return response()->json($post->load(['user:id,name', 'category:id,name_en,name_ar,slug']));
